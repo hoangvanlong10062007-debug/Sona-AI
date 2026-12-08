@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#100d20"><title>Sona AI ✨</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#21133b,#090912 65%);color:#fff}
+header{padding:12px;display:flex;align-items:center;gap:10px;background:linear-gradient(120deg,#ff2e88aa,#7b2ff7aa,#00c6ffaa);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff22}
+.ava{width:45px;height:45px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fff,#ff9ecf);color:#7428bd;font-size:24px;box-shadow:0 0 20px #ff2e8866}header b{font-size:17px}header small{display:block;color:#e8e4ff;font-size:11px}
+button{cursor:pointer;color:white;border:1px solid #ffffff20;background:#29243e;border-radius:13px;padding:9px 11px}
+#quick{display:flex;gap:7px;padding:9px;overflow:auto;background:#100e1c;scrollbar-width:none}#quick button{white-space:nowrap;font-size:12px}
+#chat{flex:1;overflow:auto;padding:13px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:11px 13px;border-radius:17px;line-height:1.5;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 5px 20px #0002}
+.me{align-self:flex-end;background:linear-gradient(135deg,#782cf0,#008fdc);border-bottom-right-radius:5px}
+.bot{align-self:flex-start;background:#1d1a2d;border:1px solid #ffffff12;border-bottom-left-radius:5px}
+.msg time{display:block;font-size:10px;opacity:.55;margin-top:5px}
+#toolbar{display:flex;gap:7px;padding:8px;background:#100e1c;overflow:auto}#toolbar button{font-size:11px;white-space:nowrap}
+.entry{display:flex;gap:8px;padding:10px;background:#100e1c;border-top:1px solid #ffffff12}.entry input{min-width:0;flex:1;background:#211d32;border:1px solid #ffffff20;color:#fff;border-radius:24px;padding:12px 14px;font-size:14px;outline:none}.entry button{width:46px;border-radius:50%;background:linear-gradient(135deg,#ff2e88,#7b2ff7);font-size:20px}
+.panel{display:none;padding:10px;background:#171326;border-top:1px solid #ffffff18}.panel.show{display:block}.panel input{background:#211d32;color:#fff;border:1px solid #ffffff22;padding:9px;border-radius:10px;width:100%;margin:5px 0}
+.note{padding:7px;margin:5px 0;background:#27213a;border-radius:9px;font-size:13px}
+</style></head>
+<body>
+<header><div class="ava">✨</div><div style="flex:1"><b>Sona AI 💖</b><small>● Trợ lý trên thiết bị • <span id="status">Sẵn sàng</span></small></div><button onclick="wipe()">🗑️</button></header>
+<div id="quick">
+<button onclick="quick('Giúp t học bài')">📚 Học bài</button><button onclick="quick('Viết caption TikTok')">📱 Caption</button><button onclick="quick('Nghĩ ý tưởng video')">🎬 Video</button><button onclick="quick('Kể chuyện cười')">😂 Cười</button><button onclick="quick('Tạo ý tưởng game')">🎮 Game</button><button onclick="quick('Tính 125*8+50')">🧮 Tính</button>
+</div><main id="chat"></main>
+<div id="panel" class="panel"><b>📝 Ghi chú Sona</b><input id="noteInput" placeholder="Viết ghi chú..."><button onclick="saveNote()">Lưu ghi chú</button><div id="notes"></div></div>
+<div id="toolbar"><button onclick="toggleNotes()">📝 Ghi chú</button><button onclick="setReminder()">🌅 Bật lời chúc 6h</button><button onclick="speakLast()">🔊 Đọc tin</button><button onclick="voiceInput()">🎙️ Nói</button><button onclick="quick('Tóm tắt: ')">📄 Tóm tắt</button></div>
+<div class="entry"><input id="inp" placeholder="Nhắn cho Sona..." onkeydown="if(event.key==='Enter')send()"><button onclick="send()">➤</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let mem=JSON.parse(localStorage.getItem('sona_memory')||'{"name":"Boss","notes":[],"lastGreeting":""}');
+let hist=JSON.parse(localStorage.getItem('sona_history')||'[]'), lastBot='';
+function persist(){localStorage.setItem('sona_memory',JSON.stringify(mem));localStorage.setItem('sona_history',JSON.stringify(hist))}
+function stamp(){return new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
+function add(text,who='bot'){let el=document.createElement('div');el.className='msg '+(who==='me'?'me':'bot');el.textContent=text;let time=document.createElement('time');time.textContent=(who==='me'?'Bạn':'Sona')+' • '+stamp();el.append(time);$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight;if(who==='bot')lastBot=text;hist.push({text,who,at:stamp()});hist=hist.slice(-120);persist()}
+function safeRender(){hist.forEach(h=>{let e=document.createElement('div');e.className='msg '+(h.who==='me'?'me':'bot');e.textContent=h.text;let t=document.createElement('time');t.textContent=(h.who==='me'?'Bạn':'Sona')+' • '+(h.at||'');e.append(t);$('chat').append(e)});$('chat').scrollTop=$('chat').scrollHeight}
+function quick(t){$('inp').value=t;send()}
+function answer(raw){let q=raw.toLowerCase().trim(), name=mem.name||'Boss';
+if(/(?:tên t là|tên tao là|gọi t là)\s+(.+)/i.test(raw)){let n=raw.match(/(?:tên t là|tên tao là|gọi t là)\s+(.+)/i)[1].trim().split(/\s+/)[0];mem.name=n;persist();return 'Ok, từ giờ t gọi m là '+n+' nha ✨'}
+if(/(?:tên t là gì|t tên gì|nhớ tên t)/.test(q))return 'M là '+name+' chứ ai 😎';
+if(/^(hi|hello|hey|chào|alo|yo|ê)\b/.test(q))return 'Ê '+name+'! ✨ Nay cần Sona giúp gì nè? Học bài, viết caption hay nghĩ ý tưởng?';
+if(/buồn|mệt|stress/.test(q))return 'Nghe có vẻ hôm nay m không thoải mái lắm. Nếu muốn thì kể t nghe chuyện gì đang làm m bận lòng nhé. Mình thử gỡ từng chút một.';
+if(/cảm ơn|thank/.test(q))return 'Có gì đâu '+name+' 😄 Cần hỗ trợ gì cứ nhắn nhé!';
+if(/tạm biệt|bye|ngủ ngon/.test(q))return 'Bye nha '+name+'! Nghỉ ngơi cho khỏe, mai mình tiếp tục ✨';
+if(/học bài|giải bài|ôn tập/.test(q))return 'Đưa đề bài hoặc chụp nội dung gửi vào đây nha. T sẽ trình bày từng bước dễ hiểu, rồi có thể tóm tắt thành sơ đồ để m ôn.';
+if(/caption|cap tiktok/.test(q))return 'Gợi ý caption: “Có những ngày chẳng cần rực rỡ, chỉ cần bình yên đúng nghĩa.”\\nMuốn đúng vibe tình yêu, tâm trạng, hài hay ngầu thì nói chủ đề nha.';
+if(/ý tưởng video|video/.test(q))return 'Ý tưởng video: mở đầu bằng một cảnh bình thường, xuất hiện dấu hiệu kỳ lạ, nhân vật phát hiện bí mật, cuối video lật ngược tình huống. Có thể làm chủ đề tu tiên, hoạt hình người que hoặc POV.';
+if(/chuyện cười|kể.*cười/.test(q))return 'Thầy: “Em có biết bài học lớn nhất hôm nay là gì không?”\\nHọc sinh: “Dạ, là bài hôm nay dài hơn hôm qua ạ.” 😭';
+if(/game|web game/.test(q))return 'T có thể viết code HTML/CSS/JS cho game mini chạy trên trình duyệt điện thoại. Mô tả thể loại (né chướng ngại, clicker, platform, tu tiên…) là t viết mã.';
+if(/ghi chú|lưu ghi chú/.test(q)){let v=raw.replace(/.*(?:ghi chú|lưu ghi chú)\s*:?/i,'').trim();if(v){mem.notes.push(v);persist();return 'Đã lưu ghi chú: '+v}return 'Mở nút 📝 Ghi chú ở dưới để nhập và lưu nội dung nha.'}
+if(/tóm tắt/.test(q))return 'Gửi đoạn văn, ảnh hoặc tài liệu cần tóm tắt nha. T có thể rút thành ý chính, dàn bài hoặc sơ đồ.';
+if(/dịch/.test(q))return 'Gửi câu/đoạn cần dịch và cho t biết muốn dịch sang ngôn ngữ nào nha.';
+if(/nhắc|reminder/.test(q))return 'Mở nút “🌅 Bật lời chúc 6h” để cấp quyền thông báo và bật lời chúc mỗi sáng. Nhắc việc khác cần cho t thời gian cụ thể.';
+if(/tính|[0-9]\s*[+\-*/×÷]\s*[0-9]/.test(q)){let expr=raw.replace(/[^0-9+\-*/().×÷ ]/g,'').replace(/×/g,'*').replace(/÷/g,'/').trim();try{if(expr&&/^[0-9+\-*/(). ]+$/.test(expr)){let result=Function('"use strict";return ('+expr+')')();if(Number.isFinite(result))return 'Kết quả: '+result}}catch(e){}}
+return 'T hiểu ý sơ sơ rồi 😅 M nói rõ thêm một chút nha. T hiện là chatbot chạy offline theo các mẫu xử lý, chưa có mô hình ngôn ngữ/API nên chưa thể trả lời mọi câu linh hoạt như ChatGPT.';
+}
+function send(){let v=$('inp').value.trim();if(!v)return;$('inp').value='';add(v,'me');$('status').textContent='Đang trả lời…';setTimeout(()=>{add(answer(v));$('status').textContent='Sẵn sàng'},250)}
+function wipe(){if(confirm('Xóa toàn bộ lịch sử trò chuyện?')){hist=[];localStorage.removeItem('sona_history');$('chat').innerHTML='';welcome()}}
+function welcome(){if(!hist.length)add('Chào '+(mem.name||'Boss')+'! T là Sona ✨\\n\\nT có thể giúp học bài, gợi ý caption, nghĩ ý tưởng, tính toán cơ bản và lưu ghi chú.\\n\\nLưu ý: bản này xử lý offline bằng quy tắc, không phải AI mô hình lớn.');}
+function toggleNotes(){$('panel').classList.toggle('show');renderNotes()}
+function saveNote(){let v=$('noteInput').value.trim();if(!v)return;mem.notes.push(v);persist();$('noteInput').value='';renderNotes()}
+function renderNotes(){$('notes').innerHTML='';mem.notes.forEach((n,i)=>{let d=document.createElement('div');d.className='note';d.textContent=n+' ';let b=document.createElement('button');b.textContent='✕';b.onclick=()=>{mem.notes.splice(i,1);persist();renderNotes()};d.append(b);$('notes').append(d)})}
+function speakLast(){if(!lastBot)return;if(!('speechSynthesis'in window)){alert('Trình duyệt không hỗ trợ đọc văn bản');return}let u=new SpeechSynthesisUtterance(lastBot);u.lang='vi-VN';speechSynthesis.speak(u)}
+function voiceInput(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Nhập giọng nói chưa được hỗ trợ trên trình duyệt này.');return}let r=new SR();r.lang='vi-VN';r.onresult=e=>{$('inp').value=e.results[0][0].transcript};r.start()}
+const greetings=['Chào buổi sáng nha! 🌅 Mong hôm nay m gặp nhiều điều dễ thương và có đủ năng lượng làm những việc mình muốn.','6 giờ rồi Boss ơi! Một ngày mới mở ra, cứ bình tĩnh và tiến từng bước nhé. ✨','Buổi sáng vui vẻ! Nhớ ăn sáng, uống nước và dành chút thời gian cho bản thân nha. 💖','Dậy đón ngày mới thôi! Hôm nay không cần hoàn hảo, chỉ cần cố gắng hơn một chút là tốt rồi.','Chúc m sáng nay thật bình an. Mong những điều tốt lành sẽ tìm đến m hôm nay. 🌷','Good morning! 🌞 Hãy bắt đầu ngày mới với tâm trạng nhẹ nhàng và một mục tiêu nhỏ nhé.','Sáng rồi nè! Mỗi ngày là một cơ hội mới để học thêm điều hay và tạo một kỷ niệm đẹp.'];
+function morningCheck(){let d=new Date(),key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(d.getHours()===6&&mem.lastGreeting!==key){let ix=Math.floor((d.getFullYear()*367+d.getMonth()*31+d.getDate())%greetings.length);let msg=greetings[ix];mem.lastGreeting=key;persist();add(msg);if(Notification.permission==='granted')new Notification('Sona 💖 - Chào buổi sáng',{body:msg})}}
+async function setReminder(){try{if(window.SonaAndroid&&window.SonaAndroid.enableMorningReminder){window.SonaAndroid.enableMorningReminder();alert('Đã yêu cầu bật lời chúc Sona lúc 6:00 mỗi sáng. Hãy cho phép thông báo nếu Android hỏi nhé!');return;}if(!('Notification'in window)){alert('Trình duyệt này không hỗ trợ thông báo.');return}let p=await Notification.requestPermission();if(p==='granted'){alert('Sona sẽ kiểm tra giờ 6:00 khi trang đang mở.');morningCheck()}else alert('M chưa cấp quyền thông báo.')}catch(e){alert('Không thể bật thông báo trong môi trường này.')} }
+safeRender();welcome();renderNotes();morningCheck();setInterval(morningCheck,30000);
+</script></body></html>
